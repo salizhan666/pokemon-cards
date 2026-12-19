@@ -1,0 +1,110 @@
+openapi: 3.0.3
+info:
+  title: PokéAPI — карточки покемонов
+  version: 1.0.0
+  description: |
+    Получите страницу списка, затем запросите данные покемона по ссылке из results[].url.
+    Схема детального ответа описывает поля, нужные для карточки.
+servers:
+  - url: https://pokeapi.co/api/v2
+paths:
+  /pokemon/:
+    get:
+      operationId: listPokemon
+      summary: Получить список покемонов
+      parameters:
+        - name: limit
+          in: query
+          description: Количество покемонов на странице.
+          schema:
+            type: integer
+            minimum: 1
+            default: 20
+        - name: offset
+          in: query
+          description: Количество записей, которые нужно пропустить.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Страница с именами и ссылками на подробные данные.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results]
+                properties:
+                  count:
+                    type: integer
+                    description: Общее количество записей.
+                  next:
+                    $ref: '#/components/schemas/NullableUrl'
+                  previous:
+                    $ref: '#/components/schemas/NullableUrl'
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, url]
+                      properties:
+                        name:
+                          type: string
+                          example: pikachu
+                        url:
+                          type: string
+                          format: uri
+                          example: https://pokeapi.co/api/v2/pokemon/25/
+  /pokemon/{idOrName}/:
+    get:
+      operationId: getPokemon
+      summary: Получить покемона по ID или имени
+      parameters:
+        - name: idOrName
+          in: path
+          required: true
+          description: Числовой ID (например, 25) или имя из списка.
+          schema:
+            type: string
+          example: pikachu
+      responses:
+        '200':
+          description: Данные покемона с изображениями для карточки.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name, sprites]
+                properties:
+                  name:
+                    type: string
+                    example: pikachu
+                  sprites:
+                    type: object
+                    properties:
+                      front_default:
+                        $ref: '#/components/schemas/NullableUrl'
+                      other:
+                        type: object
+                        properties:
+                          official-artwork:
+                            type: object
+                            properties:
+                              front_default:
+                                $ref: '#/components/schemas/NullableUrl'
+              example:
+                name: pikachu
+                sprites:
+                  front_default: https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png
+                  other:
+                    official-artwork:
+                      front_default: https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png
+        '404':
+          description: Покемон с таким ID или именем не найден.
+components:
+  schemas:
+    NullableUrl:
+      type: string
+      format: uri
+      nullable: true
